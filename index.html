@@ -164,17 +164,15 @@
       min-height: 48px;
       padding: 12px 20px;
       border-radius: 8px;
-      /* background: var(--red); */
-      background: var(--green);
-      color: white;
+      background: #00ff00;
+      color: #000;
       text-decoration: none;
       font-weight: 600;
       transition: background-color .18s ease-out
     }
 
     .button:hover {
-      background: #00571b;
-      /* background: #bd2939 */
+      background: #00e600;
     }
 
     .button.small {
@@ -744,7 +742,7 @@
     </section>
   </main>
   <footer class="foot">
-    <div class="wrap"><span>© 2023–2027 Wolfey’s Automotive</span></div>
+    <div class="wrap"><span>© 2024–2026 Wolfey’s Automotive</span></div>
   </footer>
   <dialog aria-labelledby="gallery-title">
     <div class="dialog-bar">
@@ -775,22 +773,54 @@
     const galleryImage = dialog.querySelector('img');
     const count = dialog.querySelector('.count');
     const title = document.querySelector('#gallery-title');
-    const total = 7;
+    const initialPhotoCount = 7;
     let gallery;
+    let total;
     let index;
-    function showPhoto(offset) {
-      index = (index + offset + total) % total;
-      galleryImage.src = 'assets/' + gallery + '-' + (index + 1) + '.jpg';
-      galleryImage.alt = title.textContent + ', photo ' + (index + 1);
+    let opening = 0;
+
+    function photoPath(name, number) {
+      return 'assets/' + name + '-' + number + '.jpg';
+    }
+
+    function photoExists(src) {
+      return new Promise(resolve => {
+        const image = new Image();
+        image.onload = () => resolve(true);
+        image.onerror = () => resolve(false);
+        image.src = src;
+      });
+    }
+
+    async function discoverMorePhotos(name, currentOpening) {
+      while (opening === currentOpening && dialog.open) {
+        const exists = await photoExists(photoPath(name, total + 1));
+        if (!exists || opening !== currentOpening || !dialog.open) return;
+        total++;
+        updateCount();
+      }
+    }
+
+    function updateCount() {
       count.textContent = (index + 1) + ' of ' + total;
     }
+
+    function showPhoto(offset) {
+      index = (index + offset + total) % total;
+      galleryImage.src = photoPath(gallery, index + 1);
+      galleryImage.alt = title.textContent + ', photo ' + (index + 1);
+      updateCount();
+    }
+
     document.querySelectorAll('[data-gallery]').forEach(button => {
       button.addEventListener('click', () => {
         gallery = button.dataset.gallery;
+        total = initialPhotoCount;
         title.textContent = gallery === 'mechanical' ? 'Mechanical gallery' : 'Detailing gallery';
         index = gallery === 'mechanical' ? 1 : 0;
         showPhoto(0);
         dialog.showModal();
+        discoverMorePhotos(gallery, ++opening);
       });
     });
     document.querySelector('#prev').addEventListener('click', () => showPhoto(-1));
